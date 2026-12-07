@@ -15,7 +15,7 @@ export function createSetListPane({ context, state, onSelectSet, onAddSet, onDel
 
   const titleEl = document.createElement('span');
   titleEl.className = 'cvb0-pane-title';
-  titleEl.textContent = 'Copy VB0 세트 (0)';
+  titleEl.textContent = 'Copy VB0 세트';
 
   const btnAdd = context.ui.createButton({
     text: '세트 추가',
@@ -38,7 +38,7 @@ export function createSetListPane({ context, state, onSelectSet, onAddSet, onDel
 
   function render() {
     const sets = state.sets || [];
-    titleEl.textContent = `Copy VB0 세트 (${sets.length})`;
+    titleEl.textContent = `Copy VB0 세트`;
     listEl.innerHTML = '';
 
     if (sets.length === 0) {

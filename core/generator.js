@@ -215,12 +215,13 @@ export function buildInjectedBlockLines(doc, set) {
     lines.push(`; --- Copy VB0: ${set.name.trim()} ---`);
   }
 
-  // 버퍼 바인딩
+  // 버퍼 바인딩 (vb0과 vb3은 동일한 copy vb0 리소스 사용)
+  const vbRes = (set.vbResource || '').trim();
   if (set.ib && set.ib.trim()) lines.push(`ib = ${set.ib.trim()}`);
-  if (set.vbResource && set.vbResource.trim()) lines.push(`vb0 = ${set.vbResource.trim()}`);
+  if (vbRes) lines.push(`vb0 = ${vbRes}`);
   if (set.vb1 && set.vb1.trim()) lines.push(`vb1 = ${set.vb1.trim()}`);
   if (set.vb2 && set.vb2.trim()) lines.push(`vb2 = ${set.vb2.trim()}`);
-  if (set.vb3 && set.vb3.trim()) lines.push(`vb3 = ${set.vb3.trim()}`);
+  if (vbRes) lines.push(`vb3 = ${vbRes}`);
 
   // 텍스처 / SlotFix 복사 옵션
   if (set.copyTextures) {

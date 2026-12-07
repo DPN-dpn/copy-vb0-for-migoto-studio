@@ -4,7 +4,7 @@
  * - 세트 이름, 원본 섹션 / 대상 섹션 선택
  * - 원본 섹션의 drawindexed 다중 선택 체크리스트 (주석 + 조건문 배지 표시, 검색/전체선택 지원)
  * - 텍스처 설정(SlotFix / ps-t*) 복사 체크박스 및 감지된 텍스처 라인 미리보기
- * - 버퍼 리소스(vb0/ib/vb1/vb2/vb3) 자동 추론 및 수동 직접 지정(datalist 지원)
+ * - 버퍼 리소스(vb0/vb3 이름 지정, ib/vb1/vb2 드롭다운 선택) 자동 추론 및 수동 지정
  * - 실시간 주입 코드 미리보기
  */
 import { toElement, getShortSectionName, inferPartBaseName, escapeHtml } from '../core/utils.js';
@@ -36,16 +36,21 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     return map;
   }
 
-  // Resource 자동완성용 datalist 생성
-  function createResourceDatalist(listId, resources) {
-    const dl = document.createElement('datalist');
-    dl.id = listId;
+  // INI의 [Resource...] 섹션 목록으로 드롭다운 옵션 생성
+  function buildResourceOptions(resources, currentValue) {
+    const opts = [{ value: '', label: '-- 선택 안 함 --' }];
+    const seen = new Set();
     for (const r of resources || []) {
-      const opt = document.createElement('option');
-      opt.value = r;
-      dl.append(opt);
+      const lower = r.toLowerCase();
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      opts.push({ value: r, label: r });
     }
-    return dl;
+    const cur = (currentValue || '').trim();
+    if (cur && !seen.has(cur.toLowerCase())) {
+      opts.push({ value: cur, label: `${cur} (외부/미정의)` });
+    }
+    return opts;
   }
 
   function render() {
@@ -97,7 +102,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
 
     const basicHeader = document.createElement('div');
     basicHeader.className = 'cvb0-section-title-row';
-    basicHeader.innerHTML = `<span class="cvb0-section-title">1. 세트 기본 설정</span>`;
+    basicHeader.innerHTML = `<span class="cvb0-section-title">세트 기본 설정</span>`;
 
     const errors = validateSet(activeSet);
     if (errors.length > 0) {
@@ -392,71 +397,46 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     inner.append(texBox);
 
     // ---------------------------------------------------------
-    // 4. 버퍼 리소스 설정 (자동 추론 + 수동 직접 지정)
+    // 4. 버퍼 리소스 설정 (vb0/vb3 이름 지정 + ib/vb1/vb2 드롭다운)
     // ---------------------------------------------------------
-    const datalistId = `cvb0-res-list-${activeSet.id}`;
-    inner.append(createResourceDatalist(datalistId, doc.allResources));
-
-    const attachDatalist = widget => {
-      const el = toElement(widget);
-      const inp = el?.querySelector?.('input');
-      if (inp) inp.setAttribute('list', datalistId);
-      return el;
-    };
-
     const vbResInput = context.ui.createInput({
       label: 'copy vb0 =',
       value: activeSet.vbResource || '',
-      placeholder: 'copy VB',
+      placeholder: '예: Resource-VB',
       onInput: val => {
-        const prev = activeSet.vbResource;
         activeSet.vbResource = val;
-        // vb3가 기존 vb0와 같았다면 같이 동기화
-        if (!activeSet.vb3 || activeSet.vb3 === prev) {
-          activeSet.vb3 = val;
-          vb3Input.setValue?.(val);
-        }
-        notifyChange(false);
-      },
-    });
-
-    const ibInput = context.ui.createInput({
-      label: 'ib =',
-      value: activeSet.ib || '',
-      placeholder: 'IB',
-      onInput: val => {
-        activeSet.ib = val;
-        notifyChange(false);
-      },
-    });
-
-    const vb1Input = context.ui.createInput({
-      label: 'vb1 =',
-      value: activeSet.vb1 || '',
-      placeholder: 'Texcoord',
-      onInput: val => {
-        activeSet.vb1 = val;
-        notifyChange(false);
-      },
-    });
-
-    const vb2Input = context.ui.createInput({
-      label: 'vb2 =',
-      value: activeSet.vb2 || '',
-      placeholder: 'Blend',
-      onInput: val => {
-        activeSet.vb2 = val;
-        notifyChange(false);
-      },
-    });
-
-    const vb3Input = context.ui.createInput({
-      label: 'vb3 =',
-      value: activeSet.vb3 ?? '',
-      placeholder: 'copy VB',
-      onInput: val => {
         activeSet.vb3 = val;
         notifyChange(false);
+      },
+    });
+
+    const ibSelect = context.ui.createSelect({
+      label: 'ib =',
+      options: buildResourceOptions(doc.allResources, activeSet.ib),
+      value: activeSet.ib || '',
+      onChange: val => {
+        activeSet.ib = val;
+        notifyChange(true);
+      },
+    });
+
+    const vb1Select = context.ui.createSelect({
+      label: 'vb1 =',
+      options: buildResourceOptions(doc.allResources, activeSet.vb1),
+      value: activeSet.vb1 || '',
+      onChange: val => {
+        activeSet.vb1 = val;
+        notifyChange(true);
+      },
+    });
+
+    const vb2Select = context.ui.createSelect({
+      label: 'vb2 =',
+      options: buildResourceOptions(doc.allResources, activeSet.vb2),
+      value: activeSet.vb2 || '',
+      onChange: val => {
+        activeSet.vb2 = val;
+        notifyChange(true);
       },
     });
 
@@ -474,35 +454,40 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
         activeSet.ib = inferred.ib;
         activeSet.vb1 = inferred.vb1;
         activeSet.vb2 = inferred.vb2;
-        activeSet.vb3 = inferred.vb3;
+        activeSet.vb3 = inferred.vbResource;
         notifyChange(true);
         context.ui.showToast('버퍼 리소스를 자동 추론했습니다.', 'info');
       },
     });
 
-    const bufGrid = document.createElement('div');
-    bufGrid.className = 'cvb0-inline-grid';
-    bufGrid.append(
-      attachDatalist(vbResInput),
-      attachDatalist(ibInput),
-      attachDatalist(vb1Input),
-      attachDatalist(vb2Input),
-      attachDatalist(vb3Input)
-    );
+    const bufCol = context.ui.createColumn({
+      gap: 8,
+      align: 'stretch',
+      children: [
+        toElement(vbResInput),
+        toElement(ibSelect),
+        toElement(vb1Select),
+        toElement(vb2Select),
+      ],
+    });
 
-    const bufHint = document.createElement('div');
-    bufHint.className = 'cvb0-hint-box';
-    bufHint.textContent = '이름 패턴으로 자동 추론되지 않는 경우 위 입력창에서 INI의 리소스명을 직접 선택하거나 입력할 수 있습니다.';
+    const missingBuffers = [];
+    if (!activeSet.ib) missingBuffers.push('ib');
+    if (!activeSet.vb1) missingBuffers.push('vb1');
+    if (!activeSet.vb2) missingBuffers.push('vb2');
+    const bufMissing = missingBuffers.length > 0;
+    const bufStatusText = bufMissing
+      ? `버퍼 미선택 (${missingBuffers.join(', ')})`
+      : 'ib / vb1 / vb2 선택 완료';
 
-    const bufMissing = !activeSet.ib || !activeSet.vb1 || !activeSet.vb2;
     const bufCollapsible = context.ui.createCollapsible({
       title: '버퍼 리소스 설정',
-      subtitle: `${activeSet.vbResource || 'vb0 미지정'} · ${activeSet.ib || 'ib 미지정'}`,
+      subtitle: `${activeSet.vbResource || 'vb0 미지정'} · ${bufStatusText}`,
       defaultOpen: buffersPanelOpen || bufMissing,
       badge: bufMissing
         ? { text: '일부 미추론', variant: 'warning' }
         : { text: '자동 완료', variant: 'info' },
-      content: [bufGrid, bufHint, toElement(btnAutoInfer)],
+      content: [toElement(bufCol), toElement(btnAutoInfer)],
       onToggle: isOpen => {
         buffersPanelOpen = isOpen;
       },
