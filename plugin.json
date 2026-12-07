@@ -1,0 +1,12 @@
+{
+  "id": "copy-vb0-injector",
+  "name": "Copy VB0 주입기",
+  "version": "1.0.0",
+  "description": "3DMigoto/ZZMI INI 파일에서 다른 파츠의 drawindexed 메쉬를 copy vb0 방식으로 대상 섹션에 손쉽게 이동·주입합니다.",
+  "author": "DPN",
+  "icon": "🧬",
+  "category": "tools",
+  "location": "상단 메뉴 바",
+  "main": "index.js",
+  "repository": "https://github.com/DPN-dpn/copy-vb0-for-migoto-studio"
+}
