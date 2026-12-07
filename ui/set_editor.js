@@ -132,7 +132,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     routeGrid.className = 'cvb0-inline-grid';
 
     const sourceSelect = context.ui.createSelect({
-      label: '원본 섹션 (drawindexed 출처 / copy vb0 대상)',
+      label: '원본 섹션',
       options: sectionOptions,
       value: activeSet.sourceSection || '',
       onChange: newSource => {
@@ -157,7 +157,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const targetSelect = context.ui.createSelect({
-      label: '대상 섹션 (옮겨서 출력할 위치)',
+      label: '대상 섹션',
       options: sectionOptions,
       value: activeSet.targetSection || '',
       onChange: newTarget => {
@@ -191,7 +191,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
 
     const drawTitle = document.createElement('span');
     drawTitle.className = 'cvb0-section-title';
-    drawTitle.textContent = `2. 옮길 drawindexed 선택 (${selectedSet.size} / ${allDraws.length})`;
+    drawTitle.textContent = `옮길 drawindexed 선택`;
 
     const btnSelectAll = context.ui.createButton({
       text: '전체 선택',
@@ -299,7 +299,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
             }
             activeSet.selectedDrawIds = Array.from(selectedSet);
             row.classList.toggle('selected', cb.checked);
-            drawTitle.textContent = `2. 옮길 drawindexed 선택 (${selectedSet.size} / ${allDraws.length})`;
+            drawTitle.textContent = `옮길 drawindexed 선택`;
             notifyChange(false);
           });
 
@@ -358,7 +358,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
 
     const texHeader = document.createElement('div');
     texHeader.className = 'cvb0-section-title-row';
-    texHeader.innerHTML = `<span class="cvb0-section-title">3. 텍스처 설정 복사 옵션</span>`;
+    texHeader.innerHTML = `<span class="cvb0-section-title">텍스처 설정 복사 옵션</span>`;
     texBox.append(texHeader);
 
     const texCheckbox = context.ui.createCheckbox({
@@ -405,9 +405,9 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     };
 
     const vbResInput = context.ui.createInput({
-      label: 'copy vb0 리소스명 (vb0)',
+      label: 'copy vb0 =',
       value: activeSet.vbResource || '',
-      placeholder: '예: ResourceAriaLegsVB',
+      placeholder: 'copy VB',
       onInput: val => {
         const prev = activeSet.vbResource;
         activeSet.vbResource = val;
@@ -421,9 +421,9 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const ibInput = context.ui.createInput({
-      label: '인덱스 버퍼 (ib)',
+      label: 'ib =',
       value: activeSet.ib || '',
-      placeholder: '예: ResourceAriaLegsAIB',
+      placeholder: 'IB',
       onInput: val => {
         activeSet.ib = val;
         notifyChange(false);
@@ -431,9 +431,9 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const vb1Input = context.ui.createInput({
-      label: 'Texcoord 버퍼 (vb1)',
+      label: 'vb1 =',
       value: activeSet.vb1 || '',
-      placeholder: '예: ResourceAriaLegsTexcoord',
+      placeholder: 'Texcoord',
       onInput: val => {
         activeSet.vb1 = val;
         notifyChange(false);
@@ -441,9 +441,9 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const vb2Input = context.ui.createInput({
-      label: 'Blend 버퍼 (vb2)',
+      label: 'vb2 =',
       value: activeSet.vb2 || '',
-      placeholder: '예: ResourceAriaLegsBlend',
+      placeholder: 'Blend',
       onInput: val => {
         activeSet.vb2 = val;
         notifyChange(false);
@@ -451,9 +451,9 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const vb3Input = context.ui.createInput({
-      label: 'vb3 버퍼 (기본: vb0와 동일, 비우면 생략)',
+      label: 'vb3 =',
       value: activeSet.vb3 ?? '',
-      placeholder: '예: ResourceAriaLegsVB',
+      placeholder: 'copy VB',
       onInput: val => {
         activeSet.vb3 = val;
         notifyChange(false);
@@ -461,7 +461,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     });
 
     const btnAutoInfer = context.ui.createButton({
-      text: '원본 섹션 기준 자동 추론 다시 실행',
+      text: '자동 추론 다시 실행',
       icon: 'refresh',
       variant: 'secondary',
       onClick: () => {
@@ -496,7 +496,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
 
     const bufMissing = !activeSet.ib || !activeSet.vb1 || !activeSet.vb2;
     const bufCollapsible = context.ui.createCollapsible({
-      title: '4. 버퍼 리소스 설정 (자동 추론 / 수동 지정)',
+      title: '버퍼 리소스 설정',
       subtitle: `${activeSet.vbResource || 'vb0 미지정'} · ${activeSet.ib || 'ib 미지정'}`,
       defaultOpen: buffersPanelOpen || bufMissing,
       badge: bufMissing
@@ -514,7 +514,7 @@ export function createSetEditorPane({ context, state, onSetChanged }) {
     // ---------------------------------------------------------
     const previewBox = document.createElement('div');
     previewBox.className = 'cvb0-section-box';
-    previewBox.innerHTML = `<span class="cvb0-section-title">5. 주입 코드 미리보기</span>`;
+    previewBox.innerHTML = `<span class="cvb0-section-title">코드 미리보기</span>`;
     updatePreview();
     previewBox.append(previewPre);
     inner.append(previewBox);
