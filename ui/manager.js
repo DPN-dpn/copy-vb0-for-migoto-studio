@@ -19,7 +19,25 @@ export async function renderCopyVb0ManagerTab(container, context) {
   let currentIniPath = iniFiles.length > 0 ? iniFiles[0].path : null;
   let isApplying = false;
 
+  function normalizePath(p) {
+    return (p || '').replace(/\\/g, '/').toLowerCase();
+  }
+
   async function loadIniContent() {
+    // 현재 활성 에디터 탭이 선택된 INI 파일과 같으면 메모리(미저장 편집 포함) 텍스트를 우선 사용
+    const activeFile = context.workspace?.getCurrentFile?.();
+    if (
+      currentIniPath &&
+      activeFile?.path &&
+      normalizePath(activeFile.path) === normalizePath(currentIniPath) &&
+      typeof context.editor?.getText === 'function'
+    ) {
+      const editorText = context.editor.getText();
+      if (typeof editorText === 'string' && editorText.length > 0) {
+        return editorText;
+      }
+    }
+
     if (currentIniPath && typeof context.workspace?.readTextFile === 'function') {
       try {
         return await context.workspace.readTextFile(currentIniPath);
@@ -28,19 +46,6 @@ export async function renderCopyVb0ManagerTab(container, context) {
       }
     }
     return typeof context.editor?.getText === 'function' ? context.editor.getText() : '';
-  }
-
-  async function saveIniContent(newContent) {
-    if (currentIniPath && typeof context.workspace?.writeTextFile === 'function') {
-      try {
-        await context.workspace.writeTextFile(currentIniPath, newContent);
-      } catch (err) {
-        context.logger?.warn('writeTextFile 실패:', err);
-      }
-    }
-    if (typeof context.editor?.setText === 'function') {
-      context.editor.setText(newContent);
-    }
   }
 
   const hasInitialFolder = Boolean(context.workspace?.getCurrentFolder?.());
@@ -99,8 +104,7 @@ export async function renderCopyVb0ManagerTab(container, context) {
     renderAll();
   }
 
-  async function reloadDocument(silent = false) {
-    const raw = await loadIniContent();
+  function reloadDocumentFromText(raw, silent = false) {
     const doc = parseIniForCopyVb0(raw);
     state.doc = doc;
     state.sets = doc.detectedSets.map(s => ({ ...s, selectedDrawIds: [...s.selectedDrawIds] }));
@@ -109,6 +113,11 @@ export async function renderCopyVb0ManagerTab(container, context) {
     if (!silent && doc.detectedSets.length > 0) {
       context.logger?.info(`기존 copy vb0 세트 ${doc.detectedSets.length}개 자동 감지됨.`);
     }
+  }
+
+  async function reloadDocument(silent = false) {
+    const raw = await loadIniContent();
+    reloadDocumentFromText(raw, silent);
   }
 
   async function applyChanges() {
@@ -156,30 +165,22 @@ export async function renderCopyVb0ManagerTab(container, context) {
         });
 
         if (result && result.accepted) {
-          const finalContent = context.editor.getText() || newContent;
-          if (currentIniPath && typeof context.workspace?.writeTextFile === 'function') {
-            try {
-              await context.workspace.writeTextFile(currentIniPath, finalContent);
-            } catch (err) {
-              context.logger?.error('writeTextFile 실패:', err);
-            }
-          }
-          if (typeof context.workspace?.saveCurrentFile === 'function') {
-            try {
-              await context.workspace.saveCurrentFile();
-            } catch (_) {}
-          }
-          await reloadDocument(true);
-          context.logger?.info('[Copy VB0 주입기] 변경 사항이 수락되어 INI에 반영되었습니다.');
-          context.ui.showToast('Copy VB0 변경 사항이 INI에 반영되었습니다.', 'info');
+          // 디스크에 바로 저장하지 않고 에디터 메모리 버퍼 변경까지만 유지
+          const finalContent =
+            (typeof context.editor?.getText === 'function' ? context.editor.getText() : '') || newContent;
+          reloadDocumentFromText(finalContent, true);
+          context.logger?.info('[Copy VB0 주입기] 변경 사항이 에디터 메모리에 반영되었습니다. (미저장)');
+          context.ui.showToast('변경 사항이 에디터에 반영되었습니다. 저장하려면 Ctrl+S를 누르세요.', 'info');
         } else {
           context.logger?.info('[Copy VB0 주입기] 사용자가 변경을 취소했습니다.');
           context.ui.showToast('변경이 취소되고 원래 코드로 복구되었습니다.', 'warn');
         }
       } else {
-        await saveIniContent(newContent);
-        await reloadDocument(true);
-        context.ui.showToast('Copy VB0 변경 사항이 INI에 반영되었습니다.', 'info');
+        if (typeof context.editor?.setText === 'function') {
+          context.editor.setText(newContent);
+        }
+        reloadDocumentFromText(newContent, true);
+        context.ui.showToast('변경 사항이 에디터에 반영되었습니다. 저장하려면 Ctrl+S를 누르세요.', 'info');
       }
     } catch (err) {
       context.logger?.error('Copy VB0 적용 중 오류:', err);
